@@ -1,0 +1,1963 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Pump Digital Twin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&amp;family=Rajdhani:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      font-family: 'Rajdhani', sans-serif;
+    }
+    
+    .digital-font {
+      font-family: 'Orbitron', monospace;
+    }
+    
+    .pump-glow {
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+    }
+    
+    .pump-glow-red {
+      box-shadow: 0 0 30px rgba(255, 68, 68, 0.3);
+    }
+    
+    .pump-glow-yellow {
+      box-shadow: 0 0 30px rgba(255, 193, 7, 0.3);
+    }
+    
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 136, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(0, 255, 136, 0.8); }
+    }
+    
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 20px rgba(255, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(255, 68, 68, 0.8); }
+    }
+    
+    .animate-pulse-green {
+      animation: pulse-green 2s ease-in-out infinite;
+    }
+    
+    .animate-pulse-red {
+      animation: pulse-red 1s ease-in-out infinite;
+    }
+    
+    .grid-bg {
+      background-image: 
+        linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    
+    .card-industrial {
+      background: linear-gradient(145deg, #1a1f2e 0%, #0d1117 100%);
+      border: 1px solid rgba(0, 255, 136, 0.2);
+    }
+    
+    .status-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #1a1f2e;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #00ff88;
+      border-radius: 3px;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-[#0a0e14] text-white overflow-auto">
+  <div id="app-container" class="min-h-full w-full grid-bg p-4 md:p-6"><!-- Header -->
+   <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div class="flex items-center gap-4">
+     <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#00ff88] to-[#00cc6a] flex items-center justify-center">
+      <svg class="w-7 h-7 text-[#0a0e14]" fill="currentColor" viewbox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+      </svg>
+     </div>
+     <div>
+      <h1 id="system-title" class="text-2xl md:text-3xl font-bold text-[#00ff88] digital-font tracking-wider">SMART PUMP</h1>
+      <p class="text-gray-400 text-sm">Digital Twin Monitoring System</p>
+     </div>
+    </div>
+    <div class="flex items-center gap-3">
+     <div id="connection-status" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1a1f2e] border border-gray-700">
+      <div class="status-indicator bg-gray-500" id="conn-indicator"></div><span class="text-sm text-gray-400" id="conn-text">Disconnected</span>
+     </div>
+     <div class="text-right">
+      <div class="text-xs text-gray-500">
+       SYSTEM TIME
+      </div>
+      <div id="system-time" class="digital-font text-[#00ff88]">
+       --:--:--
+      </div>
+     </div>
+    </div>
+   </header><!-- Main Grid -->
+   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+    <!-- Giant 3D Visualization - Takes full width -->
+    <div class="lg:col-span-3 card-industrial rounded-2xl p-5">
+      <h2 class="text-xl font-semibold text-gray-300 mb-4 flex items-center gap-2">
+        <svg class="w-6 h-6 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg> 3D PUMP DIGITAL TWIN
+      </h2>
+      <div class="relative bg-[#0a0e14] rounded-xl border border-gray-800 overflow-hidden" style="height: 550px;">
+        <iframe 
+          src='https://my.spline.design/untitled-2hLWz3W9tQVXqf9ivzPfmcdc/' 
+          frameborder='0' 
+          width='100%' 
+          height='100%'
+          style="border: none;"
+        ></iframe>
+        <!-- Status overlay -->
+        <div id="pump-3d-status" class="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold bg-[#0a0e14]/90 text-[#00ff88] border border-[#00ff88]/30">
+          REAL-TIME 3D MODEL
+        </div>
+      </div>
+    </div>
+    
+    <!-- History & Water Usage Panel - Full Width -->
+    <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Water Capacity & Usage -->
+     <div class="card-industrial rounded-2xl p-5">
+      <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+       <svg class="w-5 h-5 text-[#00ccff]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+       </svg> WATER CAPACITY &amp; USAGE</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Tank Visualization -->
+       <div class="space-y-4">
+        <div class="relative h-64 bg-[#0a0e14] rounded-xl border border-gray-800 overflow-hidden">
+         <div class="absolute inset-0 flex items-end justify-center p-4">
+          <div class="relative w-32 h-full border-2 border-gray-600 rounded-lg overflow-hidden"><!-- Water level -->
+           <div id="water-level" class="absolute bottom-0 w-full bg-gradient-to-t from-[#00ccff] to-[#0088cc] transition-all duration-500" style="height: 100%">
+            <div class="absolute inset-0 opacity-30" style="background: repeating-linear-gradient(0deg, transparent, transparent 10px, rgba(255,255,255,0.1) 10px, rgba(255,255,255,0.1) 20px);"></div>
+           </div><!-- Tank markings -->
+           <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute w-full border-t border-gray-700" style="top: 0%"></div>
+            <div class="absolute w-full border-t border-gray-700" style="top: 25%"></div>
+            <div class="absolute w-full border-t border-gray-700" style="top: 50%"></div>
+            <div class="absolute w-full border-t border-gray-700" style="top: 75%"></div>
+           </div>
+          </div>
+         </div><!-- Percentage overlay -->
+         <div class="absolute top-4 left-4 right-4 text-center">
+          <div id="water-percentage" class="digital-font text-4xl text-[#00ccff] font-bold drop-shadow-lg">
+           100%
+          </div>
+          <div class="text-xs text-gray-400 mt-1">
+           TANK CAPACITY
+          </div>
+         </div>
+        </div><!-- Tank Controls -->
+        <div class="space-y-2"><label class="text-xs text-gray-400">Tank Capacity (Liters)</label> <input type="number" id="tank-capacity" value="10000" min="1000" max="100000" step="1000" onchange="updateTankCapacity()" class="w-full bg-[#0a0e14] border border-gray-700 rounded-lg px-3 py-2 text-white digital-font focus:border-[#00ccff] focus:outline-none"> <button onclick="resetWaterUsage()" class="w-full py-2 rounded-lg bg-[#1a1f2e] border border-[#00ccff] text-[#00ccff] text-sm font-semibold hover:bg-[#00ccff]/10 transition-colors"> REFILL TANK </button>
+        </div>
+       </div><!-- Water Statistics -->
+       <div class="space-y-3">
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Current Volume
+         </div>
+         <div id="current-volume" class="digital-font text-2xl text-[#00ccff]">
+          10,000 L
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Total Water Used
+         </div>
+         <div id="total-used" class="digital-font text-2xl text-white">
+          0 L
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Current Flow Rate
+         </div>
+         <div id="water-flow-rate" class="digital-font text-2xl text-[#00ff88]">
+          0.00 L/min
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Est. Time Remaining
+         </div>
+         <div id="time-remaining" class="digital-font text-2xl text-[#ffc107]">
+          ∞
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Average Usage Rate
+         </div>
+         <div id="avg-usage" class="digital-font text-xl text-gray-300">
+          0.00 L/min
+         </div>
+        </div>
+        <div id="low-water-warning" class="hidden p-3 rounded-lg bg-[#ff4444]/20 border border-[#ff4444]">
+         <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-[#ff4444]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg><span class="text-sm font-bold text-[#ff4444]">LOW WATER WARNING</span>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div><!-- Session History Summary -->
+     <div class="card-industrial rounded-2xl p-5">
+      <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+       <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+       </svg> SESSION HISTORY</h2>
+      <div class="space-y-3">
+       <div class="grid grid-cols-2 gap-3">
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Total Runtime
+         </div>
+         <div id="total-runtime" class="digital-font text-xl text-white">
+          0h 0m
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Start/Stop Cycles
+         </div>
+         <div id="cycle-count" class="digital-font text-xl text-white">
+          0
+         </div>
+        </div>
+       </div>
+       <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+        <div class="text-xs text-gray-500 mb-2">
+         Peak Values Recorded
+        </div>
+        <div class="space-y-1 text-sm">
+         <div class="flex justify-between"><span class="text-gray-400">Max Flow:</span> <span id="peak-flow" class="text-[#00ff88] digital-font">0.00 L/min</span>
+         </div>
+         <div class="flex justify-between"><span class="text-gray-400">Max Pressure:</span> <span id="peak-pressure" class="text-[#00ff88] digital-font">0.00 bar</span>
+         </div>
+         <div class="flex justify-between"><span class="text-gray-400">Max Temperature:</span> <span id="peak-temp" class="text-[#ffc107] digital-font">25.0 °C</span>
+         </div>
+         <div class="flex justify-between"><span class="text-gray-400">Max Vibration:</span> <span id="peak-vibration" class="text-[#ff4444] digital-font">0.00 mm/s</span>
+         </div>
+        </div>
+       </div>
+       <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+        <div class="text-xs text-gray-500 mb-2">
+         Average Values
+        </div>
+        <div class="space-y-1 text-sm">
+         <div class="flex justify-between"><span class="text-gray-400">Avg Flow:</span> <span id="avg-flow" class="text-gray-300 digital-font">0.00 L/min</span>
+         </div>
+         <div class="flex justify-between"><span class="text-gray-400">Avg Pressure:</span> <span id="avg-pressure" class="text-gray-300 digital-font">0.00 bar</span>
+         </div>
+         <div class="flex justify-between"><span class="text-gray-400">Avg Energy:</span> <span id="avg-energy" class="text-gray-300 digital-font">0.00 kW</span>
+         </div>
+        </div>
+       </div><button onclick="clearHistory()" class="w-full py-2 rounded-lg bg-[#1a1f2e] border border-[#ff4444] text-[#ff4444] text-sm font-semibold hover:bg-[#ff4444]/10 transition-colors"> CLEAR HISTORY </button>
+      </div>
+     </div>
+    </div><!-- Left Column - Controls & Status -->
+    <div class="space-y-4"><!-- Pump Control Panel -->
+     <div class="card-industrial rounded-2xl p-5">
+      <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+       <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+       </svg> PUMP CONTROL</h2><!-- Pump Status Display -->
+      <div id="pump-status-display" class="mb-5 p-4 rounded-xl bg-[#0a0e14] border border-gray-800 text-center">
+       <div class="text-xs text-gray-500 mb-1">
+        PUMP STATE
+       </div>
+       <div id="pump-state" class="digital-font text-3xl text-gray-500">
+        OFFLINE
+       </div>
+      </div><!-- Control Buttons -->
+      <div class="grid grid-cols-2 gap-3"><button id="btn-start" onclick="startPump()" class="relative py-4 px-6 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#00cc6a] text-[#0a0e14] font-bold text-lg transition-all hover:scale-105 hover:shadow-lg hover:shadow-[#00ff88]/30 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"> <span class="flex items-center justify-center gap-2">
+         <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24"><path d="M8 5v14l11-7z" />
+         </svg> START </span> </button> <button id="btn-stop" onclick="stopPump()" class="relative py-4 px-6 rounded-xl bg-gradient-to-r from-[#ff4444] to-[#cc0000] text-white font-bold text-lg transition-all hover:scale-105 hover:shadow-lg hover:shadow-[#ff4444]/30 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed" disabled> <span class="flex items-center justify-center gap-2">
+         <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24"><rect x="6" y="6" width="12" height="12" />
+         </svg> STOP </span> </button>
+      </div>
+     </div><!-- Live Metrics -->
+     <div class="card-industrial rounded-2xl p-5">
+      <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+       <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+       </svg> LIVE METRICS</h2>
+      <div class="space-y-3"><!-- Flow Rate -->
+       <div class="p-4 rounded-xl bg-[#0a0e14] border border-gray-800">
+        <div class="flex justify-between items-center mb-2"><span id="flow-label" class="text-sm text-gray-400">Flow Rate</span> <span class="text-xs text-[#00ff88]">L/min</span>
+        </div>
+        <div id="flow-value" class="digital-font text-4xl text-white">
+         0.00
+        </div>
+        <div class="mt-2 h-2 bg-gray-800 rounded-full overflow-hidden">
+         <div id="flow-bar" class="h-full bg-gradient-to-r from-[#00ff88] to-[#00cc6a] transition-all duration-300" style="width: 0%"></div>
+        </div>
+       </div><!-- Pressure -->
+       <div class="p-4 rounded-xl bg-[#0a0e14] border border-gray-800">
+        <div class="flex justify-between items-center mb-2"><span class="text-sm text-gray-400">Pressure</span> <span class="text-xs text-[#00ff88]">bar</span>
+        </div>
+        <div id="pressure-value" class="digital-font text-4xl text-white">
+         0.00
+        </div>
+        <div class="mt-2 h-2 bg-gray-800 rounded-full overflow-hidden">
+         <div id="pressure-bar" class="h-full bg-gradient-to-r from-[#00ff88] to-[#00cc6a] transition-all duration-300" style="width: 0%"></div>
+        </div>
+       </div><!-- Temperature -->
+       <div class="p-4 rounded-xl bg-[#0a0e14] border border-gray-800">
+        <div class="flex justify-between items-center mb-2"><span class="text-sm text-gray-400">Temperature</span> <span class="text-xs text-[#00ff88]">°C</span>
+        </div>
+        <div id="temp-value" class="digital-font text-4xl text-white">
+         25.0
+        </div>
+        <div class="mt-2 h-2 bg-gray-800 rounded-full overflow-hidden">
+         <div id="temp-bar" class="h-full bg-gradient-to-r from-[#00cc6a] to-[#ffcc00] transition-all duration-300" style="width: 25%"></div>
+        </div>
+       </div><!-- Energy -->
+       <div class="p-4 rounded-xl bg-[#0a0e14] border border-gray-800">
+        <div class="flex justify-between items-center mb-2"><span class="text-sm text-gray-400">Power Consumption</span> <span class="text-xs text-[#00ff88]">kW</span>
+        </div>
+        <div id="energy-value" class="digital-font text-4xl text-white">
+         0.00
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- Center Column - Graph & Fuzzy Logic -->
+    <div class="lg:col-span-2 space-y-4"><!-- Step Graph -->
+     <div class="card-industrial rounded-2xl p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+       <h2 class="text-lg font-semibold text-gray-300 flex items-center gap-2">
+        <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4v16" />
+        </svg> FLOW RATE GRAPH (STEP)</h2>
+       <div class="flex items-center gap-4 text-xs">
+        <div class="flex items-center gap-2">
+         <div class="w-3 h-3 bg-[#00ff88]"></div><span class="text-gray-400">Live Data</span>
+        </div>
+        <div class="flex items-center gap-2">
+         <div class="w-3 h-3 bg-gray-600"></div><span class="text-gray-400">Pump OFF</span>
+        </div>
+       </div>
+      </div>
+      <div class="relative bg-[#0a0e14] rounded-xl border border-gray-800 overflow-hidden h-96">
+       <canvas id="flowChart" class="w-full h-full p-4"></canvas>
+       <div id="graph-status" class="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold bg-gray-700 text-gray-400">
+        IDLE
+       </div>
+      </div>
+     </div><!-- Fuzzy Logic Maintenance Prediction -->
+     <div class="card-industrial rounded-2xl p-5">
+      <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+       <svg class="w-5 h-5 text-[#ffc107]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+       </svg> FUZZY LOGIC MAINTENANCE SYSTEM</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Fuzzy Input Variables -->
+       <div class="space-y-3">
+        <h3 class="text-sm font-semibold text-[#00ff88] mb-2">INPUT VARIABLES</h3>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">Vibration Level</span> <span id="vibration-fuzzy" class="text-[#00ff88]">LOW</span>
+         </div>
+         <div id="vibration-value" class="digital-font text-xl text-white">
+          0.00 mm/s
+         </div>
+         <div class="mt-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div id="vibration-bar" class="h-full bg-[#00ff88] transition-all" style="width: 0%"></div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">Current Draw</span> <span id="current-fuzzy" class="text-[#00ff88]">LOW</span>
+         </div>
+         <div id="current-value" class="digital-font text-xl text-white">
+          0.0 A
+         </div>
+         <div class="mt-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div id="current-bar" class="h-full bg-[#00ff88] transition-all" style="width: 0%"></div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">Noise Level</span> <span id="noise-fuzzy" class="text-[#00ff88]">LOW</span>
+         </div>
+         <div id="noise-value" class="digital-font text-xl text-white">
+          0 dB
+         </div>
+         <div class="mt-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div id="noise-bar" class="h-full bg-[#00ff88] transition-all" style="width: 0%"></div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">Bearing Temperature</span> <span id="bearing-fuzzy" class="text-[#00ff88]">LOW</span>
+         </div>
+         <div id="bearing-value" class="digital-font text-xl text-white">
+          25.0 °C
+         </div>
+         <div class="mt-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div id="bearing-bar" class="h-full bg-[#00ff88] transition-all" style="width: 0%"></div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">Operating Hours</span> <span id="hours-fuzzy" class="text-[#00ff88]">NEW</span>
+         </div>
+         <div id="hours-value" class="digital-font text-xl text-white">
+          0 hrs
+         </div>
+         <div class="mt-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div id="hours-bar" class="h-full bg-[#00ff88] transition-all" style="width: 0%"></div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">Efficiency Drop</span> <span id="efficiency-fuzzy" class="text-[#00ff88]">MINIMAL</span>
+         </div>
+         <div id="efficiency-value" class="digital-font text-xl text-white">
+          0%
+         </div>
+         <div class="mt-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+          <div id="efficiency-bar" class="h-full bg-[#00ff88] transition-all" style="width: 0%"></div>
+         </div>
+        </div>
+       </div><!-- Fuzzy Output & Predictions -->
+       <div class="space-y-3">
+        <h3 class="text-sm font-semibold text-[#ffc107] mb-2">MAINTENANCE PREDICTION</h3><!-- Health Score -->
+        <div class="p-4 rounded-xl bg-gradient-to-br from-[#1a1f2e] to-[#0d1117] border border-gray-700">
+         <div class="text-xs text-gray-400 mb-1">
+          PUMP HEALTH SCORE
+         </div>
+         <div class="flex items-end gap-2"><span id="health-score" class="digital-font text-4xl text-[#00ff88]">100</span> <span class="text-gray-400 mb-1">/ 100</span>
+         </div>
+         <div class="mt-2 h-3 bg-gray-800 rounded-full overflow-hidden">
+          <div id="health-bar" class="h-full bg-gradient-to-r from-[#ff4444] via-[#ffc107] to-[#00ff88] transition-all" style="width: 100%"></div>
+         </div>
+        </div><!-- Maintenance Status -->
+        <div id="maintenance-status" class="p-4 rounded-xl bg-[#0a0e14] border-2 border-[#00ff88]">
+         <div class="flex items-center gap-3">
+          <div id="status-icon" class="w-10 h-10 rounded-full bg-[#00ff88]/20 flex items-center justify-center">
+           <svg class="w-6 h-6 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+           </svg>
+          </div>
+          <div>
+           <div id="status-text" class="font-bold text-[#00ff88]">
+            OPTIMAL
+           </div>
+           <div id="status-desc" class="text-xs text-gray-400">
+            No maintenance required
+           </div>
+          </div>
+         </div>
+        </div><!-- Predicted Failure -->
+        <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+         <div class="text-xs text-gray-400 mb-1">
+          PREDICTED FAILURE
+         </div>
+         <div id="failure-prediction" class="digital-font text-lg text-white">
+          No issues detected
+         </div>
+        </div>
+       </div>
+      </div><!-- Fuzzy Rules Log -->
+      <div class="mt-4">
+       <h3 class="text-sm font-semibold text-gray-400 mb-2 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg> ACTIVE FUZZY RULES</h3>
+       <div id="fuzzy-rules-log" class="h-24 overflow-y-auto scrollbar-thin bg-[#0a0e14] rounded-lg p-3 border border-gray-800 text-xs font-mono space-y-1">
+        <div class="text-[#00ff88]">[00:00:00] [INFO] System initialized with 33 fuzzy rules</div>
+        <div class="text-gray-400">[00:00:00] [INFO] Ready to receive pump data</div>
+       </div>
+      </div>
+     </div><!-- Auto Shutdown Timer & IP Configuration -->
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Auto Shutdown Timer -->
+      <div class="card-industrial rounded-2xl p-5">
+       <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+        <svg class="w-5 h-5 text-[#ff4444]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg> AUTO SHUTDOWN TIMER</h2>
+       <div class="space-y-4">
+        <div class="p-4 rounded-xl bg-[#0a0e14] border border-gray-800 text-center">
+         <div class="text-xs text-gray-500 mb-1">
+          TIME REMAINING
+         </div>
+         <div id="timer-display" class="digital-font text-4xl text-white">
+          --:--
+         </div>
+        </div>
+        <div><label class="text-sm text-gray-400 mb-2 block">Set Timer (minutes)</label>
+         <div class="flex gap-2"><input type="number" id="timer-input" min="1" max="999" value="30" class="flex-1 bg-[#0a0e14] border border-gray-700 rounded-lg px-4 py-3 text-white digital-font focus:border-[#00ff88] focus:outline-none"> <button onclick="setTimer()" class="px-4 py-3 bg-[#00ff88] text-[#0a0e14] rounded-lg font-semibold hover:bg-[#00cc6a] transition-colors"> SET </button>
+         </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2"><button onclick="startTimer()" id="btn-timer-start" class="py-3 rounded-lg bg-[#1a1f2e] border border-[#00ff88] text-[#00ff88] font-semibold hover:bg-[#00ff88]/10 transition-colors"> START </button> <button onclick="cancelTimer()" id="btn-timer-cancel" class="py-3 rounded-lg bg-[#1a1f2e] border border-[#ff4444] text-[#ff4444] font-semibold hover:bg-[#ff4444]/10 transition-colors"> CANCEL </button>
+        </div>
+        <div class="grid grid-cols-4 gap-2 mt-2">
+         <button onclick="quickTimer(5)" class="py-2 rounded-lg bg-[#1a1f2e] border border-gray-700 text-gray-400 text-xs hover:border-[#00ff88] hover:text-[#00ff88] transition-colors">5 min</button>
+         <button onclick="quickTimer(15)" class="py-2 rounded-lg bg-[#1a1f2e] border border-gray-700 text-gray-400 text-xs hover:border-[#00ff88] hover:text-[#00ff88] transition-colors">15 min</button>
+         <button onclick="quickTimer(30)" class="py-2 rounded-lg bg-[#1a1f2e] border border-gray-700 text-gray-400 text-xs hover:border-[#00ff88] hover:text-[#00ff88] transition-colors">30 min</button>
+         <button onclick="quickTimer(60)" class="py-2 rounded-lg bg-[#1a1f2e] border border-gray-700 text-gray-400 text-xs hover:border-[#00ff88] hover:text-[#00ff88] transition-colors">60 min</button>
+        </div>
+        <div id="timer-status" class="text-center text-sm text-gray-500">
+         Timer not set
+        </div>
+       </div>
+      </div><!-- IP Configuration for Digital Twin -->
+      <div class="card-industrial rounded-2xl p-5">
+       <h2 class="text-lg font-semibold text-gray-300 mb-4 flex items-center gap-2">
+        <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+        </svg> DIGITAL TWIN CONNECTION</h2>
+       <div class="space-y-4">
+        <div><label class="text-sm text-gray-400 mb-2 block">PLC/Device IP Address</label> <input type="text" id="ip-address" placeholder="192.168.1.100" class="w-full bg-[#0a0e14] border border-gray-700 rounded-lg px-4 py-3 text-white digital-font focus:border-[#00ff88] focus:outline-none" value="192.168.1.100">
+        </div>
+        <div><label class="text-sm text-gray-400 mb-2 block">Port</label> <input type="number" id="ip-port" placeholder="502" class="w-full bg-[#0a0e14] border border-gray-700 rounded-lg px-4 py-3 text-white digital-font focus:border-[#00ff88] focus:outline-none" value="502">
+        </div>
+        <div><label class="text-sm text-gray-400 mb-2 block">Protocol</label> <select id="protocol-select" class="w-full bg-[#0a0e14] border border-gray-700 rounded-lg px-4 py-3 text-white focus:border-[#00ff88] focus:outline-none"> <option value="modbus">Modbus TCP</option> <option value="opcua">OPC UA</option> <option value="mqtt">MQTT</option> <option value="http">HTTP REST</option> </select>
+        </div><button onclick="connectToDevice()" id="btn-connect" class="w-full py-3 rounded-lg bg-gradient-to-r from-[#00ff88] to-[#00cc6a] text-[#0a0e14] font-bold hover:opacity-90 transition-opacity"> CONNECT </button>
+        <div id="connection-log" class="h-20 overflow-y-auto scrollbar-thin bg-[#0a0e14] rounded-lg p-3 border border-gray-800 text-xs font-mono">
+         <div class="text-gray-500">
+          Ready to connect...
+         </div>
+        </div>
+       </div>
+      </div>
+     </div><!-- Future Error Predictions -->
+     <div class="card-industrial rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="text-lg font-semibold text-gray-300 flex items-center gap-2">
+        <svg class="w-5 h-5 text-[#ff4444]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg> PREDICTED FUTURE ERRORS</h2>
+       <div id="overall-risk-indicator" class="px-3 py-1 rounded-full text-xs font-bold bg-[#00ff88]/20 text-[#00ff88]">
+        ALL SYSTEMS OK
+       </div>
+      </div>
+      <div id="error-predictions" class="grid grid-cols-1 md:grid-cols-3 gap-4"><!-- Bearing Wear Prediction -->
+       <div class="p-4 rounded-xl bg-gradient-to-br from-[#0a0e14] to-[#0d1117] border border-gray-800 hover:border-gray-700 transition-all">
+        <div class="flex items-center justify-between mb-3">
+         <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-lg bg-[#00ff88]/10 flex items-center justify-center">
+           <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+           </svg>
+          </div><span class="text-sm font-bold text-gray-300">Bearing Wear</span>
+         </div>
+        </div>
+        <div class="mb-3">
+         <div class="flex justify-between items-baseline mb-1"><span class="text-xs text-gray-500">Risk Level</span> <span class="digital-font text-2xl font-bold text-[#00ff88]" id="bearing-risk">LOW</span>
+         </div>
+         <div class="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div id="bearing-risk-bar" class="h-full bg-[#00ff88] transition-all duration-500" style="width: 10%"></div>
+         </div>
+        </div>
+        <div class="space-y-2">
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Time to Failure:</span> <span class="font-semibold text-gray-300" id="bearing-time">N/A</span>
+         </div>
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Probability:</span> <span class="font-semibold text-gray-300" id="bearing-probability">5%</span>
+         </div>
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Primary Factor:</span> <span class="font-semibold text-gray-300" id="bearing-factor">Normal wear</span>
+         </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Recommended Action:
+         </div>
+         <div class="text-xs text-gray-300" id="bearing-action">
+          Continue monitoring
+         </div>
+        </div>
+       </div><!-- Seal Failure Prediction -->
+       <div class="p-4 rounded-xl bg-gradient-to-br from-[#0a0e14] to-[#0d1117] border border-gray-800 hover:border-gray-700 transition-all">
+        <div class="flex items-center justify-between mb-3">
+         <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-lg bg-[#00ff88]/10 flex items-center justify-center">
+           <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+           </svg>
+          </div><span class="text-sm font-bold text-gray-300">Seal Failure</span>
+         </div>
+        </div>
+        <div class="mb-3">
+         <div class="flex justify-between items-baseline mb-1"><span class="text-xs text-gray-500">Risk Level</span> <span class="digital-font text-2xl font-bold text-[#00ff88]" id="seal-risk">LOW</span>
+         </div>
+         <div class="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div id="seal-risk-bar" class="h-full bg-[#00ff88] transition-all duration-500" style="width: 10%"></div>
+         </div>
+        </div>
+        <div class="space-y-2">
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Time to Failure:</span> <span class="font-semibold text-gray-300" id="seal-time">N/A</span>
+         </div>
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Probability:</span> <span class="font-semibold text-gray-300" id="seal-probability">3%</span>
+         </div>
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Primary Factor:</span> <span class="font-semibold text-gray-300" id="seal-factor">Normal pressure</span>
+         </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Recommended Action:
+         </div>
+         <div class="text-xs text-gray-300" id="seal-action">
+          Continue monitoring
+         </div>
+        </div>
+       </div><!-- Motor Overheat Prediction -->
+       <div class="p-4 rounded-xl bg-gradient-to-br from-[#0a0e14] to-[#0d1117] border border-gray-800 hover:border-gray-700 transition-all">
+        <div class="flex items-center justify-between mb-3">
+         <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-lg bg-[#00ff88]/10 flex items-center justify-center">
+           <svg class="w-5 h-5 text-[#00ff88]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+           </svg>
+          </div><span class="text-sm font-bold text-gray-300">Motor Overheat</span>
+         </div>
+        </div>
+        <div class="mb-3">
+         <div class="flex justify-between items-baseline mb-1"><span class="text-xs text-gray-500">Risk Level</span> <span class="digital-font text-2xl font-bold text-[#00ff88]" id="motor-risk">LOW</span>
+         </div>
+         <div class="h-2 bg-gray-800 rounded-full overflow-hidden">
+          <div id="motor-risk-bar" class="h-full bg-[#00ff88] transition-all duration-500" style="width: 10%"></div>
+         </div>
+        </div>
+        <div class="space-y-2">
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Time to Failure:</span> <span class="font-semibold text-gray-300" id="motor-time">N/A</span>
+         </div>
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Probability:</span> <span class="font-semibold text-gray-300" id="motor-probability">2%</span>
+         </div>
+         <div class="flex justify-between text-xs"><span class="text-gray-500">Primary Factor:</span> <span class="font-semibold text-gray-300" id="motor-factor">Normal temp</span>
+         </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-gray-800">
+         <div class="text-xs text-gray-500 mb-1">
+          Recommended Action:
+         </div>
+         <div class="text-xs text-gray-300" id="motor-action">
+          Continue monitoring
+         </div>
+        </div>
+       </div>
+      </div><!-- Additional Failure Modes -->
+      <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+       <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+        <div class="flex items-center gap-2 mb-2">
+         <div id="cavitation-indicator" class="w-2 h-2 rounded-full bg-[#00ff88]"></div><span class="text-xs font-semibold text-gray-400">Cavitation</span>
+        </div>
+        <div class="digital-font text-lg text-[#00ff88]" id="cavitation-risk">
+         0%
+        </div>
+       </div>
+       <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+        <div class="flex items-center gap-2 mb-2">
+         <div id="impeller-indicator" class="w-2 h-2 rounded-full bg-[#00ff88]"></div><span class="text-xs font-semibold text-gray-400">Impeller Damage</span>
+        </div>
+        <div class="digital-font text-lg text-[#00ff88]" id="impeller-risk">
+         0%
+        </div>
+       </div>
+       <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+        <div class="flex items-center gap-2 mb-2">
+         <div id="coupling-indicator" class="w-2 h-2 rounded-full bg-[#00ff88]"></div><span class="text-xs font-semibold text-gray-400">Coupling Wear</span>
+        </div>
+        <div class="digital-font text-lg text-[#00ff88]" id="coupling-risk">
+         0%
+        </div>
+       </div>
+       <div class="p-3 rounded-lg bg-[#0a0e14] border border-gray-800">
+        <div class="flex items-center gap-2 mb-2">
+         <div id="valve-indicator" class="w-2 h-2 rounded-full bg-[#00ff88]"></div><span class="text-xs font-semibold text-gray-400">Valve Issues</span>
+        </div>
+        <div class="digital-font text-lg text-[#00ff88]" id="valve-risk">
+         0%
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Footer -->
+   <footer class="mt-6 text-center text-xs text-gray-600">
+    Smart Pump Digital Twin v2.0 | Fuzzy Logic Predictive Maintenance System
+   </footer>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      system_title: 'SMART PUMP',
+      flow_label: 'Flow Rate',
+      background_color: '#0a0e14',
+      primary_color: '#00ff88',
+      text_color: '#ffffff',
+      accent_color: '#ffc107',
+      danger_color: '#ff4444',
+      font_family: 'Rajdhani'
+    };
+
+    let config = { ...defaultConfig };
+
+    // Pump State Variables
+    let pumpState = 'OFF';
+    let flowRate = 0;
+    let pressure = 0;
+    let temperature = 25;
+    let energy = 0;
+    let operatingHours = 0;
+    let vibration = 0;
+    let efficiencyDrop = 0;
+    let current = 0;
+    let noise = 0;
+    let bearingTemp = 25;
+    
+    // Water Management Variables
+    let tankCapacity = 10000; // Liters
+    let currentWaterVolume = 10000; // Liters
+    let totalWaterUsed = 0; // Liters
+    
+    // History Tracking Variables
+    let sessionStartTime = null;
+    let totalRuntime = 0; // seconds
+    let cycleCount = 0;
+    let peakFlow = 0;
+    let peakPressure = 0;
+    let peakTemperature = 25;
+    let peakVibration = 0;
+    let flowSum = 0;
+    let pressureSum = 0;
+    let energySum = 0;
+    let sampleCount = 0;
+
+    // Graph Data
+    const maxDataPoints = 50;
+    let flowData = [];
+    let graphLabels = [];
+
+    // Timer Variables
+    let shutdownTimer = null;
+    let timerSeconds = 0;
+    let timerRunning = false;
+
+    // Connection State
+    let isConnected = false;
+    let deviceIP = '';
+    let devicePort = 502;
+
+    // Simulation Interval
+    let simulationInterval = null;
+
+    // Canvas and Context
+    let canvas, ctx;
+
+    // Initialize
+    function init() {
+      canvas = document.getElementById('flowChart');
+      ctx = canvas.getContext('2d');
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      updateSystemTime();
+      setInterval(updateSystemTime, 1000);
+      drawGraph();
+      updateWaterDisplay();
+      updateHistoryDisplay();
+      
+      // Update history display every second
+      setInterval(updateHistoryDisplay, 1000);
+      
+      // Initialize timer display
+      setTimer();
+      
+      // Initialize connection status
+      document.getElementById('conn-indicator').className = 'status-indicator bg-gray-500';
+      document.getElementById('conn-text').textContent = 'Disconnected';
+      document.getElementById('conn-text').style.color = '#888';
+      
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...defaultConfig, ...newConfig };
+            applyConfig();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.background_color || defaultConfig.background_color,
+                set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+              },
+              {
+                get: () => cfg.primary_color || defaultConfig.primary_color,
+                set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+              },
+              {
+                get: () => cfg.text_color || defaultConfig.text_color,
+                set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => cfg.accent_color || defaultConfig.accent_color,
+                set: (v) => { cfg.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+              },
+              {
+                get: () => cfg.danger_color || defaultConfig.danger_color,
+                set: (v) => { cfg.danger_color = v; window.elementSdk.setConfig({ danger_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => cfg.font_family || defaultConfig.font_family,
+              set: (v) => { cfg.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+            },
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['system_title', cfg.system_title || defaultConfig.system_title],
+            ['flow_label', cfg.flow_label || defaultConfig.flow_label]
+          ])
+        });
+      }
+      
+      applyConfig();
+    }
+
+    function applyConfig() {
+      const title = config.system_title || defaultConfig.system_title;
+      const flowLabel = config.flow_label || defaultConfig.flow_label;
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      
+      document.getElementById('system-title').textContent = title;
+      document.getElementById('flow-label').textContent = flowLabel;
+      document.body.style.backgroundColor = bgColor;
+      document.body.style.fontFamily = `${fontFamily}, sans-serif`;
+      
+      // Apply primary color to various elements
+      document.documentElement.style.setProperty('--primary', primaryColor);
+    }
+
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+      drawGraph();
+    }
+
+    function updateSystemTime() {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      document.getElementById('system-time').textContent = timeStr;
+    }
+
+    // Pump Control Functions
+    function startPump() {
+      if (pumpState === 'ON') return;
+      
+      // Check if tank has water
+      if (currentWaterVolume <= 0) {
+        const warning = document.getElementById('low-water-warning');
+        warning.classList.remove('hidden');
+        addConnectionLog('ERROR: Cannot start pump - tank is empty!');
+        addFuzzyLog('CRIT', 'Pump start blocked: No water in tank');
+        
+        // Auto-hide warning after 5 seconds
+        setTimeout(() => {
+          warning.classList.add('hidden');
+        }, 5000);
+        return;
+      }
+      
+      pumpState = 'ON';
+      cycleCount++;
+      sessionStartTime = Date.now();
+      updatePumpUI();
+      updateHistoryDisplay();
+      addConnectionLog('Pump started - receiving data...');
+      addFuzzyLog('INFO', 'Pump started. Monitoring initiated.');
+      
+      // Start simulation
+      simulationInterval = setInterval(simulatePumpData, 1000);
+    }
+
+    function stopPump() {
+      if (pumpState === 'OFF') return;
+      
+      pumpState = 'OFF';
+      
+      // Update runtime
+      if (sessionStartTime) {
+        totalRuntime += Math.floor((Date.now() - sessionStartTime) / 1000);
+        sessionStartTime = null;
+      }
+      
+      updatePumpUI();
+      updateHistoryDisplay();
+      addConnectionLog('Pump stopped - holding last values');
+      addFuzzyLog('INFO', 'Pump stopped. Last values retained.');
+      
+      // Stop simulation
+      if (simulationInterval) {
+        clearInterval(simulationInterval);
+        simulationInterval = null;
+      }
+    }
+
+    function updatePumpUI() {
+      const stateEl = document.getElementById('pump-state');
+      const statusDisplay = document.getElementById('pump-status-display');
+      const btnStart = document.getElementById('btn-start');
+      const btnStop = document.getElementById('btn-stop');
+      const graphStatus = document.getElementById('graph-status');
+      
+      if (pumpState === 'ON') {
+        stateEl.textContent = 'RUNNING';
+        stateEl.className = 'digital-font text-3xl text-[#00ff88]';
+        statusDisplay.className = 'mb-5 p-4 rounded-xl bg-[#0a0e14] border border-[#00ff88] text-center animate-pulse-green';
+        btnStart.disabled = true;
+        btnStop.disabled = false;
+        graphStatus.textContent = 'RECORDING';
+        graphStatus.className = 'absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold bg-[#00ff88]/20 text-[#00ff88]';
+      } else {
+        stateEl.textContent = 'STOPPED';
+        stateEl.className = 'digital-font text-3xl text-[#ff4444]';
+        statusDisplay.className = 'mb-5 p-4 rounded-xl bg-[#0a0e14] border border-[#ff4444] text-center';
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+        graphStatus.textContent = 'PAUSED';
+        graphStatus.className = 'absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-semibold bg-[#ff4444]/20 text-[#ff4444]';
+      }
+    }
+
+    // Simulation Function
+    function simulatePumpData() {
+      if (pumpState !== 'ON') return;
+      
+      // Check if tank is empty
+      if (currentWaterVolume <= 0) {
+        addConnectionLog('Auto-stopping: Tank is empty');
+        addFuzzyLog('CRIT', 'Emergency stop: Water depleted');
+        stopPump();
+        document.getElementById('low-water-warning').classList.remove('hidden');
+        return;
+      }
+      
+      // Simulate realistic pump data with some noise
+      const baseFlow = 45 + Math.sin(Date.now() / 5000) * 10;
+      flowRate = Math.max(0, baseFlow + (Math.random() - 0.5) * 5);
+      
+      pressure = 3.5 + Math.sin(Date.now() / 7000) * 0.5 + (Math.random() - 0.5) * 0.2;
+      
+      // Temperature slowly increases during operation
+      temperature = Math.min(85, temperature + (Math.random() * 0.1));
+      
+      energy = flowRate * pressure * 0.01;
+      
+      // Operating hours increment
+      operatingHours += 1/3600;
+      
+      // Vibration increases with operating hours
+      vibration = Math.min(10, 0.5 + operatingHours * 0.001 + Math.random() * 0.3);
+      
+      // Efficiency drops over time
+      efficiencyDrop = Math.min(30, operatingHours * 0.0005 + Math.random() * 0.5);
+      
+      // Current draw based on load
+      current = Math.min(50, 10 + (energy * 3) + (Math.random() - 0.5) * 2);
+      
+      // Noise level correlates with vibration and flow
+      noise = Math.min(90, 40 + vibration * 3 + (flowRate * 0.3) + (Math.random() - 0.5) * 5);
+      
+      // Bearing temperature increases with operation and vibration
+      bearingTemp = Math.min(100, bearingTemp + (vibration * 0.05) + (Math.random() * 0.08));
+      
+      // Update water usage (flow rate is L/min, so divide by 60 for per-second)
+      const waterUsedThisSecond = flowRate / 60;
+      currentWaterVolume = Math.max(0, currentWaterVolume - waterUsedThisSecond);
+      totalWaterUsed += waterUsedThisSecond;
+      
+      // Update history tracking
+      updateHistoryTracking();
+      
+      // Update displays
+      updateMetrics();
+      updateWaterDisplay();
+      updateGraph();
+      runFuzzyLogic();
+    }
+
+    function updateMetrics() {
+      document.getElementById('flow-value').textContent = flowRate.toFixed(2);
+      document.getElementById('flow-bar').style.width = `${(flowRate / 100) * 100}%`;
+      
+      document.getElementById('pressure-value').textContent = pressure.toFixed(2);
+      document.getElementById('pressure-bar').style.width = `${(pressure / 6) * 100}%`;
+      
+      document.getElementById('temp-value').textContent = temperature.toFixed(1);
+      document.getElementById('temp-bar').style.width = `${(temperature / 100) * 100}%`;
+      
+      // Temperature color warning
+      const tempBar = document.getElementById('temp-bar');
+      if (temperature > 70) {
+        tempBar.className = 'h-full bg-gradient-to-r from-[#ffc107] to-[#ff4444] transition-all duration-300';
+      } else if (temperature > 50) {
+        tempBar.className = 'h-full bg-gradient-to-r from-[#00cc6a] to-[#ffc107] transition-all duration-300';
+      }
+      
+      document.getElementById('energy-value').textContent = energy.toFixed(2);
+      
+      // Fuzzy inputs - all sensors
+      document.getElementById('vibration-value').textContent = vibration.toFixed(2) + ' mm/s';
+      document.getElementById('vibration-bar').style.width = `${(vibration / 10) * 100}%`;
+      
+      document.getElementById('current-value').textContent = current.toFixed(1) + ' A';
+      document.getElementById('current-bar').style.width = `${(current / 50) * 100}%`;
+      
+      document.getElementById('noise-value').textContent = Math.round(noise) + ' dB';
+      document.getElementById('noise-bar').style.width = `${(noise / 100) * 100}%`;
+      
+      document.getElementById('bearing-value').textContent = bearingTemp.toFixed(1) + ' °C';
+      document.getElementById('bearing-bar').style.width = `${(bearingTemp / 100) * 100}%`;
+      
+      document.getElementById('hours-value').textContent = Math.floor(operatingHours) + ' hrs';
+      document.getElementById('hours-bar').style.width = `${Math.min(100, (operatingHours / 10000) * 100)}%`;
+      
+      document.getElementById('efficiency-value').textContent = efficiencyDrop.toFixed(1) + '%';
+      document.getElementById('efficiency-bar').style.width = `${(efficiencyDrop / 30) * 100}%`;
+    }
+
+    // Graph Functions
+    function updateGraph() {
+      const now = new Date();
+      const timeLabel = now.toTimeString().split(' ')[0].substring(0, 5);
+      
+      flowData.push(flowRate);
+      graphLabels.push(timeLabel);
+      
+      if (flowData.length > maxDataPoints) {
+        flowData.shift();
+        graphLabels.shift();
+      }
+      
+      drawGraph();
+    }
+
+    function drawGraph() {
+      if (!ctx) return;
+      
+      const width = canvas.width;
+      const height = canvas.height;
+      const padding = 40;
+      const graphWidth = width - padding * 2;
+      const graphHeight = height - padding * 2;
+      
+      // Clear canvas
+      ctx.fillStyle = '#0a0e14';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Draw grid
+      ctx.strokeStyle = 'rgba(0, 255, 136, 0.1)';
+      ctx.lineWidth = 1;
+      
+      // Horizontal grid lines
+      for (let i = 0; i <= 5; i++) {
+        const y = padding + (graphHeight / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding, y);
+        ctx.lineTo(width - padding, y);
+        ctx.stroke();
+        
+        // Y-axis labels
+        ctx.fillStyle = '#666';
+        ctx.font = '10px Orbitron';
+        ctx.textAlign = 'right';
+        ctx.fillText((100 - i * 20).toString(), padding - 5, y + 3);
+      }
+      
+      // Vertical grid lines
+      for (let i = 0; i <= 10; i++) {
+        const x = padding + (graphWidth / 10) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, padding);
+        ctx.lineTo(x, height - padding);
+        ctx.stroke();
+      }
+      
+      // Draw step graph
+      if (flowData.length > 0) {
+        const stepWidth = graphWidth / maxDataPoints;
+        
+        ctx.strokeStyle = pumpState === 'ON' ? '#00ff88' : '#666666';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        for (let i = 0; i < flowData.length; i++) {
+          const x = padding + i * stepWidth;
+          const y = padding + graphHeight - (flowData[i] / 100) * graphHeight;
+          
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            // Step pattern: horizontal then vertical
+            const prevY = padding + graphHeight - (flowData[i - 1] / 100) * graphHeight;
+            ctx.lineTo(x, prevY); // Horizontal
+            ctx.lineTo(x, y);     // Vertical
+          }
+        }
+        
+        // Extend last point horizontally
+        if (flowData.length > 0) {
+          const lastX = padding + (flowData.length - 1) * stepWidth;
+          const lastY = padding + graphHeight - (flowData[flowData.length - 1] / 100) * graphHeight;
+          ctx.lineTo(lastX + stepWidth, lastY);
+        }
+        
+        ctx.stroke();
+        
+        // Fill area under curve
+        ctx.globalAlpha = 0.1;
+        ctx.fillStyle = pumpState === 'ON' ? '#00ff88' : '#666666';
+        ctx.lineTo(padding + flowData.length * stepWidth, height - padding);
+        ctx.lineTo(padding, height - padding);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      
+      // Axis labels
+      ctx.fillStyle = '#888';
+      ctx.font = '11px Rajdhani';
+      ctx.textAlign = 'center';
+      ctx.fillText('Time', width / 2, height - 5);
+      
+      ctx.save();
+      ctx.translate(10, height / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Flow (L/min)', 0, 0);
+      ctx.restore();
+    }
+
+    // Comprehensive Fuzzy Logic System (33 Rules)
+    const fuzzyRules = [
+      // R1: All LOW → EXCELLENT
+      { id: 'R1', condition: (t,f,p,v,e,c,n,b) => t==='LOW'&&f==='HIGH'&&p==='NORMAL'&&v==='LOW'&&e==='NORMAL'&&c==='LOW'&&n==='LOW'&&b==='LOW', result: 'EXCELLENT', action: 'Perfect operating conditions', priority: 1, diagnosis: 'OPTIMAL' },
+      
+      // R2: Temp=MED ∧ Flow=HIGH → GOOD
+      { id: 'R2', condition: (t,f,p,v,e,c,n,b) => t==='MEDIUM'&&f==='HIGH', result: 'GOOD', action: 'Normal operation with slight warming', priority: 2, diagnosis: 'GOOD' },
+      
+      // R3: Temp=MED ∧ Flow=MED → NORMAL
+      { id: 'R3', condition: (t,f,p,v,e,c,n,b) => t==='MEDIUM'&&f==='MEDIUM', result: 'NORMAL', action: 'Standard operating range', priority: 2, diagnosis: 'NORMAL' },
+      
+      // R4: Temp=HIGH ∨ Vib=HIGH → WARNING
+      { id: 'R4', condition: (t,f,p,v,e,c,n,b) => t==='HIGH'||v==='HIGH', result: 'WARNING', action: 'High temperature or vibration detected', priority: 5, diagnosis: 'WARNING' },
+      
+      // R5: Flow=LOW ∧ Energy=HIGH → BLOCKAGE
+      { id: 'R5', condition: (t,f,p,v,e,c,n,b) => f==='LOW'&&e==='HIGH', result: 'CRITICAL', action: 'Flow blockage detected', priority: 7, diagnosis: 'BLOCKAGE' },
+      
+      // R6: Bearing=HOT ∧ Vib=HIGH → BEARING FAIL
+      { id: 'R6', condition: (t,f,p,v,e,c,n,b) => b==='HIGH'&&v==='HIGH', result: 'CRITICAL', action: 'Bearing failure imminent', priority: 9, diagnosis: 'BEARING_FAILURE' },
+      
+      // R7: Noise=HIGH ∧ Current=HIGH → MECHANICAL
+      { id: 'R7', condition: (t,f,p,v,e,c,n,b) => n==='HIGH'&&c==='HIGH', result: 'WARNING', action: 'Mechanical damage suspected', priority: 6, diagnosis: 'MECHANICAL_DAMAGE' },
+      
+      // R8: Pressure=LOW ∨ HIGH → PRESSURE ISSUE
+      { id: 'R8', condition: (t,f,p,v,e,c,n,b) => p==='LOW'||p==='HIGH', result: 'WARNING', action: 'Pressure anomaly detected', priority: 5, diagnosis: 'PRESSURE_ISSUE' },
+      
+      // R9: Temp ∧ Vib ∧ Bearing=ALL HIGH → CRITICAL
+      { id: 'R9', condition: (t,f,p,v,e,c,n,b) => t==='HIGH'&&v==='HIGH'&&b==='HIGH', result: 'CRITICAL', action: 'EMERGENCY SHUTDOWN REQUIRED', priority: 10, diagnosis: 'MULTI_CRITICAL' },
+      
+      // R10: Temp=HIGH ∧ Energy=HIGH → THERMAL
+      { id: 'R10', condition: (t,f,p,v,e,c,n,b) => t==='HIGH'&&e==='HIGH', result: 'CRITICAL', action: 'Thermal overload condition', priority: 8, diagnosis: 'THERMAL_OVERLOAD' },
+      
+      // R11: Flow=LOW ∧ Press=LOW → HYDRAULIC FAIL
+      { id: 'R11', condition: (t,f,p,v,e,c,n,b) => f==='LOW'&&p==='LOW', result: 'CRITICAL', action: 'Hydraulic system failure', priority: 8, diagnosis: 'HYDRAULIC_FAILURE' },
+      
+      // R12: Current ∧ Flow=HIGH ∧ Energy=HIGH → EFFICIENCY LOSS
+      { id: 'R12', condition: (t,f,p,v,e,c,n,b) => c==='HIGH'&&f==='HIGH'&&e==='HIGH', result: 'WARNING', action: 'Efficiency loss detected', priority: 4, diagnosis: 'EFFICIENCY_LOSS' },
+      
+      // R13: Noise=HIGH ∧ Flow=LOW ∧ E=HIGH → CAVITATION
+      { id: 'R13', condition: (t,f,p,v,e,c,n,b) => n==='HIGH'&&f==='LOW'&&e==='HIGH', result: 'CRITICAL', action: 'Cavitation damage occurring', priority: 9, diagnosis: 'CAVITATION' },
+      
+      // R14: Flow=LOW ∧ Vib ∧ Noise=HIGH → IMPELLER DMG
+      { id: 'R14', condition: (t,f,p,v,e,c,n,b) => f==='LOW'&&(v==='MEDIUM'||v==='HIGH')&&n==='HIGH', result: 'CRITICAL', action: 'Impeller damage suspected', priority: 8, diagnosis: 'IMPELLER_DAMAGE' },
+      
+      // R15: Energy=HIGH ∧ Press ∧ Flow=LOW → SEAL LEAK
+      { id: 'R15', condition: (t,f,p,v,e,c,n,b) => e==='HIGH'&&(p==='LOW'||p==='MEDIUM')&&f==='LOW', result: 'WARNING', action: 'Seal leakage probable', priority: 6, diagnosis: 'SEAL_LEAK' },
+      
+      // R16: Vib ∧ Noise=HIGH ∧ Temp=MED → MISALIGN
+      { id: 'R16', condition: (t,f,p,v,e,c,n,b) => (v==='MEDIUM'||v==='HIGH')&&n==='HIGH'&&t==='MEDIUM', result: 'WARNING', action: 'Shaft misalignment detected', priority: 5, diagnosis: 'MISALIGNMENT' },
+      
+      // R17: Press=LOW ∧ Vib=MED ∧ N=HIGH → CORROSION
+      { id: 'R17', condition: (t,f,p,v,e,c,n,b) => p==='LOW'&&v==='MEDIUM'&&n==='HIGH', result: 'WARNING', action: 'Corrosion damage suspected', priority: 5, diagnosis: 'CORROSION' },
+      
+      // R18: Temp ∧ Current ∧ (E|Flow) → MOTOR OVERHEAT
+      { id: 'R18', condition: (t,f,p,v,e,c,n,b) => (t==='HIGH'||t==='MEDIUM')&&c==='HIGH'&&(e==='HIGH'||f==='LOW'), result: 'CRITICAL', action: 'Motor overheating risk', priority: 8, diagnosis: 'MOTOR_OVERHEAT' },
+      
+      // R19: Vib ∧ Bearing=HOT ∧ N=HIGH → LUBR FAIL
+      { id: 'R19', condition: (t,f,p,v,e,c,n,b) => (v==='MEDIUM'||v==='HIGH')&&(b==='MEDIUM'||b==='HIGH')&&n==='HIGH', result: 'CRITICAL', action: 'Lubrication failure detected', priority: 9, diagnosis: 'LUBRICATION_FAILURE' },
+      
+      // R20: Flow=LOW ∧ Energy=HIGH ∧ P=NOR → INLET CLOG
+      { id: 'R20', condition: (t,f,p,v,e,c,n,b) => f==='LOW'&&e==='HIGH'&&p==='NORMAL', result: 'WARNING', action: 'Inlet clog detected', priority: 6, diagnosis: 'INLET_BLOCKAGE' },
+      
+      // R21: Press=HIGH ∧ Flow=LOW ∧ E=H → VALVE STUCK
+      { id: 'R21', condition: (t,f,p,v,e,c,n,b) => p==='HIGH'&&f==='LOW'&&e==='HIGH', result: 'CRITICAL', action: 'Discharge valve stuck', priority: 7, diagnosis: 'VALVE_STUCK' },
+      
+      // R22: Vib ∧ Noise=HIGH ∧ E=MED → COUPLING
+      { id: 'R22', condition: (t,f,p,v,e,c,n,b) => (v==='MEDIUM'||v==='HIGH')&&n==='HIGH'&&e==='MEDIUM', result: 'WARNING', action: 'Coupling damage probable', priority: 5, diagnosis: 'COUPLING_DAMAGE' },
+      
+      // R23: Temp ∧ Current ∧ Bearing=HOT → THERMAL STR
+      { id: 'R23', condition: (t,f,p,v,e,c,n,b) => (t==='HIGH'||t==='MEDIUM')&&c==='HIGH'&&(b==='MEDIUM'||b==='HIGH'), result: 'CRITICAL', action: 'Thermal stress on bearings', priority: 8, diagnosis: 'THERMAL_STRESS' },
+      
+      // R24: V=MED ∧ N ∧ Temp ∧ C=MED → FATIGUE
+      { id: 'R24', condition: (t,f,p,v,e,c,n,b) => v==='MEDIUM'&&(n==='MEDIUM'||n==='HIGH')&&(t==='MEDIUM'||t==='HIGH')&&c==='MEDIUM', result: 'WARNING', action: 'Component fatigue detected', priority: 5, diagnosis: 'FATIGUE' },
+      
+      // R25: N=H ∧ F=L ∧ E=H ∧ B=HOT → CAV EROSION
+      { id: 'R25', condition: (t,f,p,v,e,c,n,b) => n==='HIGH'&&f==='LOW'&&e==='HIGH'&&(b==='MEDIUM'||b==='HIGH'), result: 'CRITICAL', action: 'Cavitation erosion damage', priority: 9, diagnosis: 'CAVITATION_EROSION' },
+      
+      // R26: Energy=HIGH ∧ Flow=LOW ∧ P=H → FLOW RESTRICT
+      { id: 'R26', condition: (t,f,p,v,e,c,n,b) => e==='HIGH'&&f==='LOW'&&p==='HIGH', result: 'WARNING', action: 'Flow restriction in system', priority: 6, diagnosis: 'FLOW_RESTRICTION' },
+      
+      // R27: Flow=LOW ∧ Energy ∧ Current → PUMP STALL
+      { id: 'R27', condition: (t,f,p,v,e,c,n,b) => f==='LOW'&&(e==='HIGH'||e==='MEDIUM')&&c==='HIGH', result: 'CRITICAL', action: 'Pump stall condition', priority: 9, diagnosis: 'PUMP_STALL' },
+      
+      // R28: B=HOT ∧ V ∧ N=MED ∧ P=LOW → BEARING WEAR+
+      { id: 'R28', condition: (t,f,p,v,e,c,n,b) => (b==='MEDIUM'||b==='HIGH')&&(v==='MEDIUM'||v==='HIGH')&&n==='MEDIUM'&&p==='LOW', result: 'WARNING', action: 'Advanced bearing wear', priority: 6, diagnosis: 'BEARING_WEAR' },
+      
+      // R29: Flow=LOW ∧ Vib ∧ Energy=HIGH → SUCTION PROB
+      { id: 'R29', condition: (t,f,p,v,e,c,n,b) => f==='LOW'&&(v==='MEDIUM'||v==='HIGH')&&e==='HIGH', result: 'WARNING', action: 'Suction problem detected', priority: 6, diagnosis: 'SUCTION_PROBLEM' },
+      
+      // R30: Press=LOW ∧ Flow=HIGH ∧ E=L → DISCH DROP
+      { id: 'R30', condition: (t,f,p,v,e,c,n,b) => p==='LOW'&&f==='HIGH'&&(e==='LOW'||e==='NORMAL'), result: 'WARNING', action: 'Discharge pressure drop', priority: 4, diagnosis: 'DISCHARGE_DROP' },
+      
+      // R31: N=H ∧ F=L ∧ T ∧ B=HOT → CAV+THERMAL
+      { id: 'R31', condition: (t,f,p,v,e,c,n,b) => n==='HIGH'&&f==='LOW'&&(t==='MEDIUM'||t==='HIGH')&&(b==='MEDIUM'||b==='HIGH'), result: 'CRITICAL', action: 'Cavitation with thermal damage', priority: 10, diagnosis: 'CAV_THERMAL' },
+      
+      // R32: (T|B)=HIGH ∧ (V|N) ∧ (C|E) ∧ (F|P)=L → MULTI-FAIL
+      { id: 'R32', condition: (t,f,p,v,e,c,n,b) => (t==='HIGH'||b==='HIGH')&&(v==='HIGH'||n==='HIGH')&&(c==='HIGH'||e==='HIGH')&&(f==='LOW'||p==='LOW'), result: 'CRITICAL', action: 'MULTIPLE FAILURE MODES', priority: 10, diagnosis: 'MULTI_FAILURE' },
+      
+      // R33: Current ∧ Energy ∧ F=MED ∧ V=M → EFF CASC
+      { id: 'R33', condition: (t,f,p,v,e,c,n,b) => (c==='MEDIUM'||c==='HIGH')&&(e==='MEDIUM'||e==='HIGH')&&f==='MEDIUM'&&v==='MEDIUM', result: 'WARNING', action: 'Efficiency cascade degradation', priority: 5, diagnosis: 'EFFICIENCY_CASCADE' }
+    ];
+
+    function fuzzifyVibration(value) {
+      if (value < 1) return 'LOW';
+      if (value < 3) return 'MEDIUM';
+      return 'HIGH';
+    }
+
+    function fuzzifyHours(value) {
+      if (value < 1000) return 'NEW';
+      if (value < 5000) return 'MODERATE';
+      if (value < 8000) return 'HIGH';
+      return 'VERY_HIGH';
+    }
+
+    function fuzzifyEfficiency(value) {
+      if (value < 5) return 'MINIMAL';
+      if (value < 15) return 'MODERATE';
+      return 'HIGH';
+    }
+
+    function fuzzifyTemperature(value) {
+      if (value < 40) return 'LOW';
+      if (value < 60) return 'MEDIUM';
+      return 'HIGH';
+    }
+    
+    function fuzzifyFlow(value) {
+      if (value < 20) return 'LOW';
+      if (value < 60) return 'MEDIUM';
+      return 'HIGH';
+    }
+    
+    function fuzzifyPressure(value) {
+      if (value < 2) return 'LOW';
+      if (value < 4.5) return 'NORMAL';
+      if (value < 5) return 'MEDIUM';
+      return 'HIGH';
+    }
+    
+    function fuzzifyEnergy(value) {
+      if (value < 0.5) return 'LOW';
+      if (value < 1.5) return 'NORMAL';
+      if (value < 2.5) return 'MEDIUM';
+      return 'HIGH';
+    }
+    
+    function fuzzifyCurrent(value) {
+      if (value < 15) return 'LOW';
+      if (value < 30) return 'MEDIUM';
+      return 'HIGH';
+    }
+    
+    function fuzzifyNoise(value) {
+      if (value < 55) return 'LOW';
+      if (value < 70) return 'MEDIUM';
+      return 'HIGH';
+    }
+    
+    function fuzzifyBearing(value) {
+      if (value < 50) return 'LOW';
+      if (value < 70) return 'MEDIUM';
+      return 'HIGH';
+    }
+
+    function runFuzzyLogic() {
+      // Fuzzify all inputs
+      const tempFuzzy = fuzzifyTemperature(temperature);
+      const flowFuzzy = fuzzifyFlow(flowRate);
+      const pressFuzzy = fuzzifyPressure(pressure);
+      const vibFuzzy = fuzzifyVibration(vibration);
+      const energyFuzzy = fuzzifyEnergy(energy);
+      const currentFuzzy = fuzzifyCurrent(current);
+      const noiseFuzzy = fuzzifyNoise(noise);
+      const bearingFuzzy = fuzzifyBearing(bearingTemp);
+      
+      // Update all fuzzy labels
+      document.getElementById('vibration-fuzzy').textContent = vibFuzzy;
+      document.getElementById('current-fuzzy').textContent = currentFuzzy;
+      document.getElementById('noise-fuzzy').textContent = noiseFuzzy;
+      document.getElementById('bearing-fuzzy').textContent = bearingFuzzy;
+      document.getElementById('hours-fuzzy').textContent = fuzzifyHours(operatingHours);
+      document.getElementById('efficiency-fuzzy').textContent = fuzzifyEfficiency(efficiencyDrop);
+      
+      // Color coding for fuzzy values
+      updateFuzzyColor('vibration-fuzzy', vibFuzzy);
+      updateFuzzyColor('current-fuzzy', currentFuzzy);
+      updateFuzzyColor('noise-fuzzy', noiseFuzzy);
+      updateFuzzyColor('bearing-fuzzy', bearingFuzzy);
+      updateFuzzyColor('hours-fuzzy', fuzzifyHours(operatingHours));
+      updateFuzzyColor('efficiency-fuzzy', fuzzifyEfficiency(efficiencyDrop));
+      updateFuzzyColor('vibration-bar', vibFuzzy);
+      updateFuzzyColor('current-bar', currentFuzzy);
+      updateFuzzyColor('noise-bar', noiseFuzzy);
+      updateFuzzyColor('bearing-bar', bearingFuzzy);
+      updateFuzzyColor('efficiency-bar', fuzzifyEfficiency(efficiencyDrop));
+      
+      // Calculate health score
+      let healthScore = 100;
+      healthScore -= vibration * 5;
+      healthScore -= efficiencyDrop * 2;
+      healthScore -= Math.max(0, temperature - 50);
+      healthScore -= Math.max(0, bearingTemp - 50) * 0.5;
+      healthScore -= Math.max(0, noise - 60) * 0.3;
+      healthScore -= Math.max(0, current - 20) * 0.2;
+      healthScore -= operatingHours * 0.001;
+      healthScore = Math.max(0, Math.min(100, healthScore));
+      
+      document.getElementById('health-score').textContent = Math.round(healthScore);
+      document.getElementById('health-bar').style.width = `${healthScore}%`;
+      
+      // Update health score color
+      const healthEl = document.getElementById('health-score');
+      if (healthScore > 70) {
+        healthEl.style.color = '#00ff88';
+      } else if (healthScore > 40) {
+        healthEl.style.color = '#ffc107';
+      } else {
+        healthEl.style.color = '#ff4444';
+      }
+      
+      // Evaluate fuzzy rules - find all active rules
+      let activeRules = [];
+      let highestPriority = 0;
+      
+      for (const rule of fuzzyRules) {
+        if (rule.condition(tempFuzzy, flowFuzzy, pressFuzzy, vibFuzzy, energyFuzzy, currentFuzzy, noiseFuzzy, bearingFuzzy)) {
+          activeRules.push(rule);
+          if (rule.priority > highestPriority) {
+            highestPriority = rule.priority;
+          }
+        }
+      }
+      
+      // Get the highest priority active rule
+      const activeRule = activeRules.find(r => r.priority === highestPriority);
+      
+      // Log active rules
+      if (activeRules.length > 0) {
+        const ruleIds = activeRules.map(r => r.id).join(', ');
+        addFuzzyLog('INFO', `Active Rules: ${ruleIds}`);
+        if (activeRule && activeRule.priority >= 5) {
+          addFuzzyLog('WARN', `[${activeRule.id}] ${activeRule.diagnosis}: ${activeRule.action}`);
+        }
+      }
+      
+      // Update maintenance status
+      updateMaintenanceStatus(activeRule, healthScore);
+      
+      // Update error predictions
+      updateErrorPredictions(vibFuzzy, flowFuzzy, pressFuzzy, noiseFuzzy, bearingFuzzy, currentFuzzy);
+    }
+
+    function updateFuzzyColor(elementId, fuzzyValue) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      
+      const colors = {
+        'LOW': '#00ff88',
+        'MINIMAL': '#00ff88',
+        'NEW': '#00ff88',
+        'NORMAL': '#00ff88',
+        'MEDIUM': '#ffc107',
+        'MODERATE': '#ffc107',
+        'ELEVATED': '#ffc107',
+        'HIGH': '#ff4444',
+        'VERY_HIGH': '#ff4444'
+      };
+      
+      const color = colors[fuzzyValue] || '#00ff88';
+      
+      if (elementId.includes('bar')) {
+        el.style.background = `linear-gradient(to right, ${color}, ${color})`;
+      } else {
+        el.style.color = color;
+      }
+    }
+
+    function updateMaintenanceStatus(rule, healthScore) {
+      const statusEl = document.getElementById('maintenance-status');
+      const iconEl = document.getElementById('status-icon');
+      const textEl = document.getElementById('status-text');
+      const descEl = document.getElementById('status-desc');
+      const predictionEl = document.getElementById('failure-prediction');
+      
+      let status, color, icon, description, prediction;
+      
+      if (!rule || healthScore > 80) {
+        status = 'OPTIMAL';
+        color = '#00ff88';
+        icon = '<svg class="w-6 h-6 text-[#00ff88]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+        description = 'No maintenance required';
+        prediction = 'No issues detected';
+      } else if (rule.result === 'GOOD' || healthScore > 60) {
+        status = 'GOOD';
+        color = '#00cc6a';
+        icon = '<svg class="w-6 h-6 text-[#00cc6a]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+        description = rule ? rule.action : 'Schedule routine check';
+        prediction = 'Minor wear detected - monitor';
+      } else if (rule.result === 'ATTENTION' || healthScore > 40) {
+        status = 'ATTENTION';
+        color = '#ffc107';
+        icon = '<svg class="w-6 h-6 text-[#ffc107]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+        description = rule ? rule.action : 'Inspection recommended';
+        prediction = 'Potential failure in 500-1000 hours';
+        addFuzzyLog('WARN', `Rule activated: ${rule.condition}`);
+      } else if (rule.result === 'WARNING') {
+        status = 'WARNING';
+        color = '#ff8800';
+        icon = '<svg class="w-6 h-6 text-[#ff8800]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+        description = rule ? rule.action : 'Immediate attention required';
+        prediction = 'Failure likely within 200-500 hours';
+        addFuzzyLog('WARN', `WARNING: ${rule.action}`);
+      } else {
+        status = 'CRITICAL';
+        color = '#ff4444';
+        icon = '<svg class="w-6 h-6 text-[#ff4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+        description = rule ? rule.action : 'Emergency shutdown recommended';
+        prediction = 'Imminent failure - stop pump';
+        addFuzzyLog('CRIT', `CRITICAL: ${rule.action}`);
+      }
+      
+      statusEl.style.borderColor = color;
+      iconEl.innerHTML = icon;
+      iconEl.style.backgroundColor = color + '20';
+      textEl.textContent = status;
+      textEl.style.color = color;
+      descEl.textContent = description;
+      predictionEl.textContent = prediction;
+      predictionEl.style.color = color;
+    }
+
+    function updateErrorPredictions(vib, flow, press, noise, bearing, current) {
+      // Bearing wear prediction - based on vibration and bearing temp
+      let bearingRisk = 'LOW';
+      let bearingTime = 'N/A';
+      let bearingProb = 5;
+      let bearingFactor = 'Normal wear';
+      let bearingAction = 'Continue monitoring';
+      
+      if ((vib === 'HIGH' && bearing === 'HIGH') || bearing === 'HIGH') {
+        bearingRisk = 'CRITICAL';
+        bearingTime = '< 50 hrs';
+        bearingProb = 85;
+        bearingFactor = 'Excessive vibration + heat';
+        bearingAction = 'URGENT: Schedule immediate replacement';
+      } else if (vib === 'HIGH' || bearing === 'HIGH') {
+        bearingRisk = 'HIGH';
+        bearingTime = '50-150 hrs';
+        bearingProb = 65;
+        bearingFactor = 'High vibration or heat';
+        bearingAction = 'Schedule replacement within 1 week';
+      } else if (vib === 'MEDIUM' || bearing === 'MEDIUM') {
+        bearingRisk = 'MEDIUM';
+        bearingTime = '200-500 hrs';
+        bearingProb = 35;
+        bearingFactor = 'Moderate wear detected';
+        bearingAction = 'Plan maintenance within 2 weeks';
+      } else {
+        bearingProb = Math.min(50, 5 + operatingHours * 0.002);
+        bearingTime = '> 1000 hrs';
+      }
+      
+      const bearingColor = bearingRisk === 'CRITICAL' ? '#ff0000' : bearingRisk === 'HIGH' ? '#ff4444' : bearingRisk === 'MEDIUM' ? '#ffc107' : '#00ff88';
+      const bearingWidth = Math.min(100, bearingProb);
+      
+      document.getElementById('bearing-risk').textContent = bearingRisk;
+      document.getElementById('bearing-risk').style.color = bearingColor;
+      document.getElementById('bearing-time').textContent = bearingTime;
+      document.getElementById('bearing-probability').textContent = Math.round(bearingProb) + '%';
+      document.getElementById('bearing-factor').textContent = bearingFactor;
+      document.getElementById('bearing-action').textContent = bearingAction;
+      document.getElementById('bearing-risk-bar').style.backgroundColor = bearingColor;
+      document.getElementById('bearing-risk-bar').style.width = bearingWidth + '%';
+      
+      // Seal failure prediction - based on pressure, flow, and bearing temp
+      let sealRisk = 'LOW';
+      let sealTime = 'N/A';
+      let sealProb = 3;
+      let sealFactor = 'Normal pressure';
+      let sealAction = 'Continue monitoring';
+      
+      if ((press === 'LOW' && flow === 'LOW') || (bearing === 'HIGH' && press === 'LOW')) {
+        sealRisk = 'CRITICAL';
+        sealTime = '< 100 hrs';
+        sealProb = 80;
+        sealFactor = 'Low pressure + flow loss';
+        sealAction = 'URGENT: Inspect seals immediately';
+      } else if (press === 'HIGH' || (press === 'LOW' && flow === 'MEDIUM')) {
+        sealRisk = 'HIGH';
+        sealTime = '100-300 hrs';
+        sealProb = 55;
+        sealFactor = 'Pressure anomaly';
+        sealAction = 'Inspect seals within 1 week';
+      } else if (press === 'LOW' || bearing === 'MEDIUM') {
+        sealRisk = 'MEDIUM';
+        sealTime = '500-1000 hrs';
+        sealProb = 25;
+        sealFactor = 'Minor pressure drop';
+        sealAction = 'Schedule inspection';
+      } else {
+        sealProb = Math.min(50, 3 + operatingHours * 0.0015);
+        sealTime = '> 1500 hrs';
+      }
+      
+      const sealColor = sealRisk === 'CRITICAL' ? '#ff0000' : sealRisk === 'HIGH' ? '#ff4444' : sealRisk === 'MEDIUM' ? '#ffc107' : '#00ff88';
+      const sealWidth = Math.min(100, sealProb);
+      
+      document.getElementById('seal-risk').textContent = sealRisk;
+      document.getElementById('seal-risk').style.color = sealColor;
+      document.getElementById('seal-time').textContent = sealTime;
+      document.getElementById('seal-probability').textContent = Math.round(sealProb) + '%';
+      document.getElementById('seal-factor').textContent = sealFactor;
+      document.getElementById('seal-action').textContent = sealAction;
+      document.getElementById('seal-risk-bar').style.backgroundColor = sealColor;
+      document.getElementById('seal-risk-bar').style.width = sealWidth + '%';
+      
+      // Motor overheat prediction - based on current, temperature, and bearing
+      let motorRisk = 'LOW';
+      let motorTime = 'N/A';
+      let motorProb = 2;
+      let motorFactor = 'Normal temp';
+      let motorAction = 'Continue monitoring';
+      
+      if ((current === 'HIGH' && temperature > 70) || (bearing === 'HIGH' && current === 'HIGH')) {
+        motorRisk = 'CRITICAL';
+        motorTime = 'IMMINENT';
+        motorProb = 90;
+        motorFactor = 'Critical overload + heat';
+        motorAction = 'EMERGENCY: Stop pump immediately';
+      } else if (current === 'HIGH' && temperature > 60) {
+        motorRisk = 'HIGH';
+        motorTime = '10-50 hrs';
+        motorProb = 70;
+        motorFactor = 'High current draw';
+        motorAction = 'Reduce load, inspect motor';
+      } else if (current === 'HIGH' || temperature > 60 || bearing === 'MEDIUM') {
+        motorRisk = 'MEDIUM';
+        motorTime = '100-300 hrs';
+        motorProb = 40;
+        motorFactor = 'Elevated temperature';
+        motorAction = 'Check ventilation & load';
+      } else {
+        motorProb = Math.min(50, 2 + (temperature - 25) * 0.5);
+        motorTime = '> 500 hrs';
+      }
+      
+      const motorColor = motorRisk === 'CRITICAL' ? '#ff0000' : motorRisk === 'HIGH' ? '#ff4444' : motorRisk === 'MEDIUM' ? '#ffc107' : '#00ff88';
+      const motorWidth = Math.min(100, motorProb);
+      
+      document.getElementById('motor-risk').textContent = motorRisk;
+      document.getElementById('motor-risk').style.color = motorColor;
+      document.getElementById('motor-time').textContent = motorTime;
+      document.getElementById('motor-probability').textContent = Math.round(motorProb) + '%';
+      document.getElementById('motor-factor').textContent = motorFactor;
+      document.getElementById('motor-action').textContent = motorAction;
+      document.getElementById('motor-risk-bar').style.backgroundColor = motorColor;
+      document.getElementById('motor-risk-bar').style.width = motorWidth + '%';
+      
+      // Additional failure modes
+      // Cavitation risk
+      let cavitationRisk = 0;
+      if (noise === 'HIGH' && flow === 'LOW' && press === 'LOW') {
+        cavitationRisk = 75;
+      } else if (noise === 'HIGH' && flow === 'LOW') {
+        cavitationRisk = 45;
+      } else if (noise === 'MEDIUM' && flow === 'LOW') {
+        cavitationRisk = 20;
+      }
+      const cavitationColor = cavitationRisk > 60 ? '#ff4444' : cavitationRisk > 30 ? '#ffc107' : '#00ff88';
+      document.getElementById('cavitation-risk').textContent = Math.round(cavitationRisk) + '%';
+      document.getElementById('cavitation-risk').style.color = cavitationColor;
+      document.getElementById('cavitation-indicator').style.backgroundColor = cavitationColor;
+      
+      // Impeller damage risk
+      let impellerRisk = 0;
+      if (flow === 'LOW' && vib === 'HIGH' && noise === 'HIGH') {
+        impellerRisk = 70;
+      } else if (vib === 'HIGH' && noise === 'HIGH') {
+        impellerRisk = 50;
+      } else if (vib === 'MEDIUM' || noise === 'MEDIUM') {
+        impellerRisk = 25;
+      }
+      const impellerColor = impellerRisk > 60 ? '#ff4444' : impellerRisk > 30 ? '#ffc107' : '#00ff88';
+      document.getElementById('impeller-risk').textContent = Math.round(impellerRisk) + '%';
+      document.getElementById('impeller-risk').style.color = impellerColor;
+      document.getElementById('impeller-indicator').style.backgroundColor = impellerColor;
+      
+      // Coupling wear risk
+      let couplingRisk = 0;
+      if (vib === 'HIGH' && noise === 'HIGH') {
+        couplingRisk = 60;
+      } else if (vib === 'MEDIUM' && noise === 'MEDIUM') {
+        couplingRisk = 35;
+      } else if (vib === 'MEDIUM' || noise === 'MEDIUM') {
+        couplingRisk = 15;
+      }
+      const couplingColor = couplingRisk > 50 ? '#ff4444' : couplingRisk > 25 ? '#ffc107' : '#00ff88';
+      document.getElementById('coupling-risk').textContent = Math.round(couplingRisk) + '%';
+      document.getElementById('coupling-risk').style.color = couplingColor;
+      document.getElementById('coupling-indicator').style.backgroundColor = couplingColor;
+      
+      // Valve issues risk
+      let valveRisk = 0;
+      if (press === 'HIGH' && flow === 'LOW') {
+        valveRisk = 65;
+      } else if (press === 'HIGH' || (press === 'LOW' && flow === 'HIGH')) {
+        valveRisk = 40;
+      } else if (press === 'MEDIUM') {
+        valveRisk = 20;
+      }
+      const valveColor = valveRisk > 50 ? '#ff4444' : valveRisk > 30 ? '#ffc107' : '#00ff88';
+      document.getElementById('valve-risk').textContent = Math.round(valveRisk) + '%';
+      document.getElementById('valve-risk').style.color = valveColor;
+      document.getElementById('valve-indicator').style.backgroundColor = valveColor;
+      
+      // Update overall risk indicator
+      const maxRisk = Math.max(bearingProb, sealProb, motorProb, cavitationRisk, impellerRisk, couplingRisk, valveRisk);
+      const riskIndicator = document.getElementById('overall-risk-indicator');
+      
+      if (maxRisk > 70) {
+        riskIndicator.textContent = 'CRITICAL RISK';
+        riskIndicator.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#ff4444]/20 text-[#ff4444] animate-pulse';
+      } else if (maxRisk > 50) {
+        riskIndicator.textContent = 'HIGH RISK';
+        riskIndicator.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#ff8800]/20 text-[#ff8800]';
+      } else if (maxRisk > 30) {
+        riskIndicator.textContent = 'MODERATE RISK';
+        riskIndicator.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#ffc107]/20 text-[#ffc107]';
+      } else {
+        riskIndicator.textContent = 'ALL SYSTEMS OK';
+        riskIndicator.className = 'px-3 py-1 rounded-full text-xs font-bold bg-[#00ff88]/20 text-[#00ff88]';
+      }
+    }
+
+    // Timer Functions
+    function setTimer() {
+      const input = document.getElementById('timer-input');
+      const minutes = parseInt(input.value) || 30;
+      timerSeconds = minutes * 60;
+      updateTimerDisplay();
+      document.getElementById('timer-status').textContent = `Timer set: ${minutes} minutes`;
+      document.getElementById('timer-status').style.color = '#00ff88';
+    }
+
+    function startTimer() {
+      if (timerSeconds <= 0) {
+        setTimer();
+      }
+      
+      if (timerRunning) return;
+      
+      timerRunning = true;
+      document.getElementById('btn-timer-start').textContent = 'RUNNING';
+      document.getElementById('btn-timer-start').disabled = true;
+      document.getElementById('timer-status').textContent = 'Auto-shutdown timer active';
+      document.getElementById('timer-status').style.color = '#ffc107';
+      
+      addConnectionLog('Auto-shutdown timer started');
+      
+      shutdownTimer = setInterval(() => {
+        timerSeconds--;
+        updateTimerDisplay();
+        
+        if (timerSeconds <= 0) {
+          cancelTimer();
+          stopPump();
+          document.getElementById('timer-status').textContent = 'AUTO-SHUTDOWN EXECUTED';
+          document.getElementById('timer-status').style.color = '#ff4444';
+          addConnectionLog('Auto-shutdown executed - pump stopped');
+          addFuzzyLog('INFO', 'Auto-shutdown timer triggered pump stop');
+        } else if (timerSeconds <= 60) {
+          document.getElementById('timer-display').style.color = '#ff4444';
+        } else if (timerSeconds <= 300) {
+          document.getElementById('timer-display').style.color = '#ffc107';
+        }
+      }, 1000);
+    }
+
+    function cancelTimer() {
+      timerRunning = false;
+      if (shutdownTimer) {
+        clearInterval(shutdownTimer);
+        shutdownTimer = null;
+      }
+      document.getElementById('btn-timer-start').textContent = 'START';
+      document.getElementById('btn-timer-start').disabled = false;
+      document.getElementById('timer-display').style.color = '#ffffff';
+      document.getElementById('timer-status').textContent = 'Timer cancelled';
+      document.getElementById('timer-status').style.color = '#888';
+    }
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timerSeconds / 60);
+      const seconds = timerSeconds % 60;
+      const display = timerSeconds > 0 ? 
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}` : 
+        '--:--';
+      document.getElementById('timer-display').textContent = display;
+    }
+
+    function quickTimer(minutes) {
+      document.getElementById('timer-input').value = minutes;
+      setTimer();
+      startTimer();
+    }
+
+    // Connection Functions
+    function connectToDevice() {
+      const ip = document.getElementById('ip-address').value.trim();
+      const port = document.getElementById('ip-port').value || 502;
+      const protocol = document.getElementById('protocol-select').value;
+      
+      if (!ip) {
+        addConnectionLog('ERROR: Please enter an IP address');
+        return;
+      }
+      
+      // Validate IP format
+      const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
+      if (!ipRegex.test(ip)) {
+        addConnectionLog('ERROR: Invalid IP address format');
+        return;
+      }
+      
+      deviceIP = ip;
+      devicePort = port;
+      
+      addConnectionLog(`Connecting to ${ip}:${port} via ${protocol.toUpperCase()}...`);
+      
+      // Simulate connection
+      document.getElementById('btn-connect').textContent = 'CONNECTING...';
+      document.getElementById('btn-connect').disabled = true;
+      
+      setTimeout(() => {
+        isConnected = true;
+        document.getElementById('conn-indicator').className = 'status-indicator bg-[#00ff88]';
+        document.getElementById('conn-text').textContent = 'Connected';
+        document.getElementById('conn-text').style.color = '#00ff88';
+        document.getElementById('btn-connect').textContent = 'CONNECTED';
+        document.getElementById('btn-connect').className = 'w-full py-3 rounded-lg bg-[#00ff88]/20 border border-[#00ff88] text-[#00ff88] font-bold cursor-default';
+        
+        addConnectionLog(`Connected to Digital Twin at ${ip}:${port}`);
+        addConnectionLog(`Protocol: ${protocol.toUpperCase()}`);
+        addConnectionLog('Ready to receive pump data');
+        addFuzzyLog('INFO', `Digital Twin connected: ${ip}`);
+      }, 1500);
+    }
+
+    function addConnectionLog(message) {
+      const log = document.getElementById('connection-log');
+      const time = new Date().toTimeString().split(' ')[0];
+      const entry = document.createElement('div');
+      
+      if (message.includes('ERROR')) {
+        entry.className = 'text-[#ff4444]';
+      } else if (message.includes('Connected') || message.includes('Ready')) {
+        entry.className = 'text-[#00ff88]';
+      } else {
+        entry.className = 'text-gray-400';
+      }
+      
+      entry.textContent = `[${time}] ${message}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function addFuzzyLog(level, message) {
+      const log = document.getElementById('fuzzy-rules-log');
+      const time = new Date().toTimeString().split(' ')[0];
+      const entry = document.createElement('div');
+      
+      const colors = {
+        'INFO': 'text-[#00ff88]',
+        'WARN': 'text-[#ffc107]',
+        'CRIT': 'text-[#ff4444]'
+      };
+      
+      entry.className = colors[level] || 'text-gray-400';
+      entry.textContent = `[${time}] [${level}] ${message}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+      
+      // Limit log entries
+      while (log.children.length > 50) {
+        log.removeChild(log.firstChild);
+      }
+    }
+
+    // Water Management Functions
+    function updateWaterDisplay() {
+      const percentage = (currentWaterVolume / tankCapacity) * 100;
+      
+      // Update tank visualization
+      document.getElementById('water-level').style.height = percentage + '%';
+      document.getElementById('water-percentage').textContent = Math.round(percentage) + '%';
+      
+      // Update statistics
+      document.getElementById('current-volume').textContent = Math.round(currentWaterVolume).toLocaleString() + ' L';
+      document.getElementById('total-used').textContent = Math.round(totalWaterUsed).toLocaleString() + ' L';
+      document.getElementById('water-flow-rate').textContent = flowRate.toFixed(2) + ' L/min';
+      
+      // Calculate time remaining
+      if (pumpState === 'ON' && flowRate > 0) {
+        const minutesRemaining = currentWaterVolume / flowRate;
+        const hours = Math.floor(minutesRemaining / 60);
+        const minutes = Math.floor(minutesRemaining % 60);
+        document.getElementById('time-remaining').textContent = `${hours}h ${minutes}m`;
+      } else {
+        document.getElementById('time-remaining').textContent = '∞';
+      }
+      
+      // Average usage rate
+      if (totalRuntime > 0) {
+        const avgUsageRate = (totalWaterUsed / totalRuntime) * 60; // L/min
+        document.getElementById('avg-usage').textContent = avgUsageRate.toFixed(2) + ' L/min';
+      }
+      
+      // Low water warning
+      const warning = document.getElementById('low-water-warning');
+      if (percentage <= 20 && percentage > 0) {
+        warning.classList.remove('hidden');
+      } else if (percentage > 20) {
+        warning.classList.add('hidden');
+      }
+      
+      // Change color based on level
+      const waterLevel = document.getElementById('water-level');
+      if (percentage <= 10) {
+        waterLevel.style.background = 'linear-gradient(to top, #ff4444, #cc0000)';
+        document.getElementById('water-percentage').style.color = '#ff4444';
+      } else if (percentage <= 20) {
+        waterLevel.style.background = 'linear-gradient(to top, #ffc107, #ff8800)';
+        document.getElementById('water-percentage').style.color = '#ffc107';
+      } else {
+        waterLevel.style.background = 'linear-gradient(to top, #00ccff, #0088cc)';
+        document.getElementById('water-percentage').style.color = '#00ccff';
+      }
+    }
+    
+    function updateTankCapacity() {
+      const capacity = parseInt(document.getElementById('tank-capacity').value) || 10000;
+      tankCapacity = capacity;
+      // Adjust current water volume proportionally if capacity changes
+      const percentage = currentWaterVolume / (tankCapacity / 100);
+      currentWaterVolume = Math.min(capacity, (percentage / 100) * capacity);
+      updateWaterDisplay();
+    }
+    
+    function resetWaterUsage() {
+      const capacity = parseInt(document.getElementById('tank-capacity').value) || 10000;
+      tankCapacity = capacity;
+      currentWaterVolume = capacity;
+      totalWaterUsed = 0;
+      updateWaterDisplay();
+      addConnectionLog(`Tank refilled to ${capacity.toLocaleString()} liters`);
+      addFuzzyLog('INFO', 'Water tank refilled to capacity');
+      document.getElementById('low-water-warning').classList.add('hidden');
+    }
+    
+    // History Tracking Functions
+    function updateHistoryTracking() {
+      // Track peak values
+      if (flowRate > peakFlow) peakFlow = flowRate;
+      if (pressure > peakPressure) peakPressure = pressure;
+      if (temperature > peakTemperature) peakTemperature = temperature;
+      if (vibration > peakVibration) peakVibration = vibration;
+      
+      // Track averages
+      flowSum += flowRate;
+      pressureSum += pressure;
+      energySum += energy;
+      sampleCount++;
+    }
+    
+    function updateHistoryDisplay() {
+      // Update runtime
+      let displayRuntime = totalRuntime;
+      if (sessionStartTime && pumpState === 'ON') {
+        displayRuntime += Math.floor((Date.now() - sessionStartTime) / 1000);
+      }
+      
+      const hours = Math.floor(displayRuntime / 3600);
+      const minutes = Math.floor((displayRuntime % 3600) / 60);
+      document.getElementById('total-runtime').textContent = `${hours}h ${minutes}m`;
+      
+      // Update cycle count
+      document.getElementById('cycle-count').textContent = cycleCount;
+      
+      // Update peak values
+      document.getElementById('peak-flow').textContent = peakFlow.toFixed(2) + ' L/min';
+      document.getElementById('peak-pressure').textContent = peakPressure.toFixed(2) + ' bar';
+      document.getElementById('peak-temp').textContent = peakTemperature.toFixed(1) + ' °C';
+      document.getElementById('peak-vibration').textContent = peakVibration.toFixed(2) + ' mm/s';
+      
+      // Update averages
+      if (sampleCount > 0) {
+        document.getElementById('avg-flow').textContent = (flowSum / sampleCount).toFixed(2) + ' L/min';
+        document.getElementById('avg-pressure').textContent = (pressureSum / sampleCount).toFixed(2) + ' bar';
+        document.getElementById('avg-energy').textContent = (energySum / sampleCount).toFixed(2) + ' kW';
+      }
+    }
+    
+    function clearHistory() {
+      if (!confirm('Are you sure you want to clear all session history? This cannot be undone.')) {
+        return;
+      }
+      
+      totalRuntime = 0;
+      cycleCount = 0;
+      peakFlow = 0;
+      peakPressure = 0;
+      peakTemperature = 25;
+      peakVibration = 0;
+      flowSum = 0;
+      pressureSum = 0;
+      energySum = 0;
+      sampleCount = 0;
+      sessionStartTime = null;
+      
+      updateHistoryDisplay();
+      addConnectionLog('Session history cleared');
+      addFuzzyLog('INFO', 'All history data cleared');
+    }
+
+    // Initialize on load
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c54fdfc42c144f4',t:'MTc2OTY1MDUxOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
